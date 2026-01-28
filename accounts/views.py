@@ -1,4 +1,4 @@
-from .serializers import SignUpSerializer, ProfileUpdateSerializer
+from .serializers import SignUpSerializer, ProfileUpdateSerializer, ChangePasswordSerializer
 from django.contrib.auth.models import User
 from rest_framework.views import APIView
 from rest_framework import status
@@ -103,5 +103,23 @@ class ProfileUpdateView(APIView):
             'message': 'ERROR'
         }
         return Response(data)
-    
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+
+        request.user.set_password(serializer.validated_data["new_pass"])
+        request.user.save()
+
+        return Response(
+            {"message": "Parol yangilandi"},
+            status=status.HTTP_200_OK
+        )
     

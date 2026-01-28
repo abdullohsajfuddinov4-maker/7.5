@@ -59,5 +59,25 @@ class ChangePassword(serializers.ModelSerializer):
         return instance
     
 
+class ChangePasswordSerializer(serializers.Serializer):
+    old_pass = serializers.CharField(write_only=True)
+    new_pass = serializers.CharField(write_only=True)
+    confirm_pass = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+
+        if not user.check_password(attrs["old_pass"]):
+            raise serializers.ValidationError({"old_pass": "Eski parol notogri"})
+
+        if attrs["new_pass"] != attrs["confirm_pass"]:
+            raise serializers.ValidationError({"confirm_pass": "Parol mos emas"})
+
+        if attrs["old_pass"] == attrs["new_pass"]:
+            raise serializers.ValidationError({"new_pass": "Yangi parol eski parol bilan bir xil bo‘lmasin"})
+
+        return attrs
+
+
 
     
