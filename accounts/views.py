@@ -1,5 +1,3 @@
-from django.shortcuts import render
-from rest_framework.generics import CreateAPIView
 from .serializers import SignUpSerializer, ProfileUpdateSerializer
 from django.contrib.auth.models import User
 from rest_framework.views import APIView
@@ -107,4 +105,3 @@ class ProfileUpdateView(APIView):
         return Response(data)
     
     
-class 

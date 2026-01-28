@@ -29,6 +29,34 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
         model = User
         fields = ["first_name", 'username']
 
+
+class ChangePassword(serializers.ModelSerializer):
+    old_pass = serializers.CharField(write_only=True)
+    confirm_pass = serializers.CharField(write_only=True)
+    new_pass = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = User
+        fields = ['old_pass','confirm_pass','new_pass']
+
+    def validate(self, attrs):
+        user = self.context['request'].user
+        if not user.check_pass(attrs['old_pass']):
+            raise serializers.ValidationError({
+                'old_pass': 'eski parol notogri'
+            })
+
+        if attrs['new_pass'] != attrs['confirm_pass']:
+            raise serializers.ValidationError({
+                'confirm_pass': 'parol mos emas'
+            })
+
+        return attrs
+
+    def update(self, instance, validated_data):
+        instance.set_pass(validated_data['new_pass'])
+        instance.save()
+        return instance
     
 
 
