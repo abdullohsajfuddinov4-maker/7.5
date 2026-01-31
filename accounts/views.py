@@ -1,4 +1,7 @@
-from .serializers import SignUpSerializer, ProfileUpdateSerializer, ChangePasswordSerializer
+from django.template.context_processors import request
+from django.utils import timezone
+
+from .serializers import SignUpSerializer, ProfileUpdateSerializer, ChangePasswordSerializer ,ResetPasswordSerializer
 from django.contrib.auth.models import User
 from rest_framework.views import APIView
 from rest_framework import status
@@ -7,6 +10,12 @@ from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.exceptions import ValidationError
 from rest_framework import permissions
+from .utility import send_simple_email , check_email
+from .models import VerifyCode
+import random
+from conf.settings import EXPIRATION_TIME_EMAIL
+from datetime import timedelta
+
 # Create your views here.
 
 class SignUpView(APIView):
@@ -122,4 +131,67 @@ class ChangePasswordView(APIView):
             {"message": "Parol yangilandi"},
             status=status.HTTP_200_OK
         )
-    
+
+
+class Test(APIView):
+    permission_classes = [permissions.AllowAny,]
+    def post(self,request):
+        email = self.request.data.get('user_email')
+        email = check_email(email)
+        if email:
+            user = User.objects.filter(email=email).first()
+            if user is None:
+                return Response({'massage':"bu email bizda yoq"})
+            code = random.randint(1000,9999)
+            send_simple_email(email, code)
+            VerifyCode.objects.create(
+                user=user,
+                code=code
+            )
+            data = {
+                'status':status.HTTP_200_OK,
+                'massage':'kodingiz yuborild'
+            }
+            return Response(data)
+        data = {
+            'status': status.HTTP_400_BAD_REQUEST,
+            'massage': 'Xatolik'
+        }
+        return Response(data)
+
+
+
+class ResetCode(APIView):
+    permission_classes = [permissions.AllowAny,]
+
+    def post(self,request):
+        serializer  = ResetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+
+        user_code = serializer.validated_data['code']
+        new_password = serializer.validated_data['new_password']
+        email = serializer.validated_data['email']
+        user = User.objects.filter(email=email).first()
+        if user is None:
+            return Response({'massage':'bulaqa emila yoq'})
+
+        code = VerifyCode.objects.filter(user=user,is_active=False).order_by('-id').first()
+
+        if code.expiration_time < timezone.now():
+            return Response({"massage":"cod muddati tugagn"})
+
+        if int(user_code) != int(code.code):
+            return Response({"massage": "cod hato"})
+
+        user.set_password(new_password)
+        user.save()
+
+        code.is_active = True
+        code.save(update_fields=['is_active'])
+        data = {
+            "success": True, "message": "Parol yangilandi",
+            'status': status.HTTP_200_OK
+
+        }
+        return Response(data)

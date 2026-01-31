@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
+from .models import VerifyCode
 
 class SignUpSerializer(serializers.ModelSerializer):
     confirm_pass = serializers.CharField(write_only=True)
@@ -19,8 +20,6 @@ class SignUpSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop('confirm_pass')
         user = User.objects.create_user(**validated_data)
-        # user.set_password(validated_data['password'])
-        # user.save()
         return user
     
     
@@ -76,6 +75,19 @@ class ChangePasswordSerializer(serializers.Serializer):
         if attrs["old_pass"] == attrs["new_pass"]:
             raise serializers.ValidationError({"new_pass": "Yangi parol eski parol bilan bir xil bo‘lmasin"})
 
+        return attrs
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.IntegerField(min_value=1000, max_value=9999)
+    new_password = serializers.CharField(write_only=True, min_length=8)
+    confirm_password = serializers.CharField(write_only=True, min_length=8)
+
+
+    def validate(self, attrs):
+        if attrs["new_password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({"confirm_password": "ikki parol mos emas"})
         return attrs
 
 
